@@ -1,0 +1,127 @@
+VASP 能带计算全流程（INCAR 与 KPOINTS 变化详解）
+一、整体流程
+1. 结构优化（Relax）
+2. 静态自洽计算（SCF）
+3. 非自洽能带计算（Band）
+4. 能带绘图（VASPKIT / pymatgen / sumo）
+二、结构优化（Relax）
+推荐目录：
+1_relax/
+
+INCAR:
+SYSTEM = Relax
+ENCUT = 520
+PREC  = Accurate
+EDIFF = 1E-6
+IBRION = 2
+ISIF   = 3
+NSW    = 100
+EDIFFG = -0.01
+ISMEAR = 0
+SIGMA  = 0.05
+ALGO = Normal
+LREAL = Auto
+LWAVE = .TRUE.
+LCHARG = .TRUE.
+
+KPOINTS（二维材料）:
+Automatic mesh
+0
+Gamma
+9 9 1
+0 0 0
+三、静态自洽计算（SCF）
+复制文件：
+CONTCAR -> POSCAR
+POTCAR
+
+INCAR:
+SYSTEM = SCF
+ENCUT = 520
+PREC  = Accurate
+EDIFF = 1E-7
+IBRION = -1
+NSW    = 0
+ISMEAR = 0
+SIGMA  = 0.05
+ALGO = Normal
+LREAL = Auto
+LWAVE = .TRUE.
+LCHARG = .TRUE.
+
+KPOINTS:
+Automatic mesh
+0
+Gamma
+11 11 11
+0 0 0
+四、非自洽能带计算（Band）
+复制文件：
+CHGCAR
+WAVECAR
+POSCAR
+POTCAR
+
+INCAR:
+SYSTEM = Band
+ENCUT = 520
+PREC  = Accurate
+IBRION = -1
+NSW    = 0
+ICHARG = 11
+ISMEAR = 0
+SIGMA  = 0.05
+LORBIT = 11
+LWAVE  = .FALSE.
+LCHARG = .FALSE.
+
+关键参数：
+ICHARG = 11 表示读取 CHGCAR，进行非自洽能带计算。
+五、KPOINTS 的变化
+SCF 使用均匀 Monkhorst-Pack 网格：
+
+Automatic mesh
+0
+Gamma
+11 11 11
+0 0 0
+
+Band 使用高对称路径：
+
+Band structure
+40
+
+Line-mode
+reciprocal
+
+Γ 0 0 0 X 0.5 0 0
+X 0.5 0 0 M 0.5 0.5 0
+M 0.5 0.5 0 Γ 0 0 0
+六、二维材料推荐路径
+二维六角晶格：
+
+Band structure
+40
+
+Line-mode
+reciprocal
+
+Γ 0 0 0 M 0.5 0 0
+M 0.5 0 0 K 0.333333 0.333333 0
+K 0.333333 0.333333 0 Γ 0 0 0
+七、SOC 能带计算
+SOC 计算需增加：
+
+LSORBIT = .TRUE.
+LNONCOLLINEAR = .TRUE.
+ISYM = -1
+SAXIS = 0 0 1
+八、常见错误
+1. 能带计算仍使用均匀 KPOINTS
+2. 忘记复制 CHGCAR
+3. SOC 未关闭对称性 ISYM=-1
+4. 二维体系错误使用 9×9×9 KPOINTS
+九、VASPKIT 后处理
+推荐使用：
+VASPKIT -> 303 生成 KPATH
+VASPKIT -> 211 / 252 生成 BAND.dat
